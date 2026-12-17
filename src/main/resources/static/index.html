@@ -2,9 +2,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice Processing Dashboard</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Processing Dashboard</title>
 
 <style>
 * {
@@ -112,6 +112,12 @@ button:hover {
     transform: translateY(-1px);
 }
 
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .save-btn {
     margin-top: 18px;
     min-width: 150px;
@@ -157,16 +163,132 @@ tbody tr:hover {
     background: #f8fafc;
 }
 
+/* PDF Upload */
+
+.upload-box {
+    border: 2px dashed #93c5fd;
+    background: #f8fbff;
+    border-radius: 12px;
+    padding: 30px;
+    text-align: center;
+}
+
+.upload-box p {
+    color: #64748b;
+    margin-bottom: 18px;
+}
+
+.upload-box input {
+    max-width: 450px;
+    margin: 0 auto 18px;
+    background: white;
+}
+
+.upload-btn {
+    min-width: 160px;
+}
+
+#uploadMessage {
+    margin-top: 15px;
+    font-weight: 600;
+}
+
+/* Processing Results */
+
+#resultsSection {
+    display: none;
+}
+
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.result-card {
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.result-card span {
+    display: block;
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.result-card strong {
+    font-size: 19px;
+    overflow-wrap: anywhere;
+}
+
+.status {
+    display: inline-block;
+    padding: 9px 14px;
+    border-radius: 7px;
+    font-weight: bold;
+}
+
+.valid {
+    color: #166534;
+    background: #dcfce7;
+}
+
+.invalid {
+    color: #991b1b;
+    background: #fee2e2;
+}
+
+.decision {
+    margin-top: 22px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.safe {
+    color: #166534;
+    background: #dcfce7;
+    padding: 9px 14px;
+    border-radius: 7px;
+}
+
+.review {
+    color: #92400e;
+    background: #fef3c7;
+    padding: 9px 14px;
+    border-radius: 7px;
+}
+
+.extracted-text {
+    margin-top: 20px;
+}
+
+.extracted-text summary {
+    cursor: pointer;
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+.extracted-text pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f8fafc;
+    padding: 15px;
+    margin-top: 12px;
+    border-radius: 8px;
+    color: #334155;
+}
+
 @media(max-width: 700px) {
     body {
         padding: 12px;
     }
 
-    .stats {
-        grid-template-columns: 1fr;
-    }
-
-    .form-grid {
+    .stats,
+    .form-grid,
+    .results-grid {
         grid-template-columns: 1fr;
     }
 
@@ -181,7 +303,7 @@ tbody tr:hover {
 <div class="container">
 
     <h1>Invoice Processing Dashboard</h1>
-    <p class="subtitle">Manage your invoices in one place</p>
+    <p class="subtitle">Manage and process your invoices in one place</p>
 
     <div class="stats">
         <div class="card">
@@ -194,6 +316,89 @@ tbody tr:hover {
             <p id="totalAmount">₹0</p>
         </div>
     </div>
+
+    <!-- PDF Upload Section -->
+
+    <div class="section">
+        <h2>Upload Invoice PDF</h2>
+
+        <div class="upload-box">
+            <p>Select your invoice PDF to extract and validate details.</p>
+
+            <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+
+            <br>
+
+            <button class="upload-btn" id="uploadButton"
+                    onclick="uploadInvoice()">
+                Upload and Process
+            </button>
+
+            <p id="uploadMessage"></p>
+        </div>
+    </div>
+
+    <!-- Processing Results -->
+
+    <div class="section" id="resultsSection">
+        <h2>Invoice Processing Results</h2>
+
+        <div class="results-grid">
+
+            <div class="result-card">
+                <span>File Name</span>
+                <strong id="resultFileName">-</strong>
+            </div>
+
+            <div class="result-card">
+                <span>Vendor Name</span>
+                <strong id="resultVendor">-</strong>
+            </div>
+
+            <div class="result-card">
+                <span>Invoice Number</span>
+                <strong id="resultNumber">-</strong>
+            </div>
+
+            <div class="result-card">
+                <span>Invoice Date</span>
+                <strong id="resultDate">-</strong>
+            </div>
+
+            <div class="result-card">
+                <span>Total Amount</span>
+                <strong id="resultAmount">-</strong>
+            </div>
+
+            <div class="result-card">
+                <span>Validation Status</span>
+                <strong id="resultValidation">-</strong>
+            </div>
+
+            <div class="result-card">
+                <span>Duplicate</span>
+                <strong id="resultDuplicate">-</strong>
+            </div>
+
+            <div class="result-card">
+                <span>Database Status</span>
+                <strong id="resultDatabase">-</strong>
+            </div>
+
+        </div>
+
+        <div class="decision">
+            Decision:
+            <span id="resultDecision">-</span>
+        </div>
+
+        <details class="extracted-text" id="extractedTextBox">
+            <summary>View Extracted PDF Text</summary>
+            <pre id="resultExtractedText"></pre>
+        </details>
+    </div>
+
+    <!-- Add Invoice Section -->
 
     <div class="section">
         <h2 id="formTitle">Add New Invoice</h2>
@@ -215,6 +420,8 @@ tbody tr:hover {
 
         <button class="save-btn" onclick="saveInvoice()">Save Invoice</button>
     </div>
+
+    <!-- Invoice List -->
 
     <div class="section">
         <h2>Invoice List</h2>
@@ -242,148 +449,299 @@ tbody tr:hover {
 </div>
 
 <script>
-    const API = "/invoices";
-    let invoices = [];
+const API = "/invoices";
+let invoices = [];
 
-    async function loadInvoices() {
-        try {
-            const response = await fetch(API);
-            if (!response.ok) throw new Error("Unable to load invoices");
+// PDF UPLOAD AND PROCESS
 
-            invoices = await response.json();
+async function uploadInvoice() {
 
-            const table = document.getElementById("invoiceTable");
-            table.innerHTML = "";
+    const fileInput = document.getElementById("pdfFile");
+    const message = document.getElementById("uploadMessage");
+    const button = document.getElementById("uploadButton");
 
-            let total = 0;
+    const file = fileInput.files[0];
 
-            invoices.forEach(invoice => {
-                total += Number(invoice.amount);
-
-                const row = document.createElement("tr");
-
-                const values = [
-                    invoice.id,
-                    invoice.invoice_number,
-                    invoice.vendor_name,
-                    String(invoice.invoice_date).substring(0, 10),
-                    "₹" + Number(invoice.amount).toLocaleString("en-IN")
-                ];
-
-                values.forEach(value => {
-                    const cell = document.createElement("td");
-                    cell.textContent = value ?? "";
-                    row.appendChild(cell);
-                });
-
-                const actions = document.createElement("td");
-
-                const editButton = document.createElement("button");
-                editButton.textContent = "Edit";
-                editButton.className = "edit";
-                editButton.onclick = () => editInvoice(invoice.id);
-
-                const deleteButton = document.createElement("button");
-                deleteButton.textContent = "Delete";
-                deleteButton.className = "delete";
-                deleteButton.onclick = () => deleteInvoice(invoice.id);
-
-                actions.append(editButton, deleteButton);
-                row.appendChild(actions);
-                table.appendChild(row);
-            });
-
-            document.getElementById("totalInvoices").textContent = invoices.length;
-            document.getElementById("totalAmount").textContent =
-                "₹" + total.toLocaleString("en-IN");
-
-        } catch (error) {
-            alert(error.message);
-        }
+    if (!file) {
+        alert("Please select an invoice PDF.");
+        return;
     }
 
-    async function saveInvoice() {
-        const id = document.getElementById("invoiceId").value;
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+        alert("Please select a PDF file only.");
+        return;
+    }
 
-        const invoice = {
-            invoice_number: document.getElementById("invoiceNumber").value.trim(),
-            vendor_name: document.getElementById("vendorName").value.trim(),
-            invoice_date: document.getElementById("invoiceDate").value,
-            amount: Number(document.getElementById("amount").value)
-        };
+    const formData = new FormData();
+    formData.append("file", file);
 
-        if (!invoice.invoice_number || !invoice.vendor_name ||
-            !invoice.invoice_date || !invoice.amount ||
-            invoice.amount <= 0) {
-            alert("Please enter all invoice details correctly.");
-            return;
+    button.disabled = true;
+    button.textContent = "Processing...";
+    message.textContent = "Please wait. Processing invoice...";
+    message.style.color = "#2563eb";
+
+    try {
+        const response = await fetch(`${API}/upload`, {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || data.error || "Invoice processing failed.");
         }
 
-        try {
-            const response = await fetch(id ? `${API}/${id}` : API, {
-                method: id ? "PUT" : "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(invoice)
-            });
+        displayResults(data);
 
-            if (!response.ok) throw new Error("Unable to save invoice");
+        message.textContent = data.message || "Invoice processing completed successfully!";
+        message.style.color = "#15803d";
 
-            alert(id ? "Invoice updated successfully!" : "Invoice added successfully!");
-
-            clearForm();
+        if (data.savedToDatabase) {
             await loadInvoices();
-
-        } catch (error) {
-            alert(error.message);
         }
+
+    } catch (error) {
+        message.textContent = error.message;
+        message.style.color = "#dc2626";
+        document.getElementById("resultsSection").style.display = "none";
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Upload and Process";
     }
+}
 
-    function editInvoice(id) {
-        const invoice = invoices.find(item => item.id === id);
-        if (!invoice) return;
+// DISPLAY PROCESSING RESULTS
 
-        document.getElementById("invoiceId").value = invoice.id;
-        document.getElementById("invoiceNumber").value = invoice.invoice_number;
-        document.getElementById("vendorName").value = invoice.vendor_name;
-        document.getElementById("invoiceDate").value =
-            String(invoice.invoice_date).substring(0, 10);
-        document.getElementById("amount").value = invoice.amount;
+function displayResults(data) {
 
-        document.getElementById("formTitle").textContent = "Edit Invoice";
-        document.querySelector(".save-btn").textContent = "Update Invoice";
+    document.getElementById("resultsSection").style.display = "block";
 
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    document.getElementById("resultFileName").textContent =
+        data.fileName || "-";
 
-    async function deleteInvoice(id) {
-        if (!confirm("Are you sure you want to delete this invoice?")) return;
+    document.getElementById("resultVendor").textContent =
+        data.vendorName || "-";
 
-        try {
-            const response = await fetch(`${API}/${id}`, {
-                method: "DELETE"
+    document.getElementById("resultNumber").textContent =
+        data.invoiceNumber || "-";
+
+    document.getElementById("resultDate").textContent =
+        data.invoiceDate || "-";
+
+    const amount = Number(data.totalAmount);
+
+    document.getElementById("resultAmount").textContent =
+        Number.isFinite(amount) && data.totalAmount !== null
+        ? "₹" + amount.toLocaleString("en-IN")
+        : "₹0";
+
+    const validation = document.getElementById("resultValidation");
+
+    validation.textContent = data.validationStatus || "UNKNOWN";
+    validation.className = "status " +
+        (data.validationStatus === "VALID" ? "valid" : "invalid");
+
+    document.getElementById("resultDuplicate").textContent =
+        data.duplicate ? "Yes" : "No";
+
+    document.getElementById("resultDatabase").textContent =
+        data.savedToDatabase ? "Saved" : "Not Saved";
+
+    const decision = document.getElementById("resultDecision");
+
+    decision.textContent = data.decision || "Human Review";
+    decision.className =
+        data.decision === "Safe to Approve" ? "safe" : "review";
+
+    const extractedText = data.extractedText || "";
+
+    document.getElementById("resultExtractedText").textContent =
+        extractedText;
+
+    document.getElementById("extractedTextBox").style.display =
+        extractedText ? "block" : "none";
+
+    document.getElementById("resultsSection").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+// LOAD INVOICES
+
+async function loadInvoices() {
+
+    try {
+        const response = await fetch(API);
+
+        if (!response.ok) {
+            throw new Error("Unable to load invoices");
+        }
+
+        invoices = await response.json();
+
+        const table = document.getElementById("invoiceTable");
+        table.innerHTML = "";
+
+        let total = 0;
+
+        invoices.forEach(invoice => {
+
+            total += Number(invoice.amount);
+
+            const row = document.createElement("tr");
+
+            const values = [
+                invoice.id,
+                invoice.invoice_number,
+                invoice.vendor_name,
+                String(invoice.invoice_date).substring(0, 10),
+                "₹" + Number(invoice.amount).toLocaleString("en-IN")
+            ];
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
             });
 
-            if (!response.ok) throw new Error("Unable to delete invoice");
+            const actions = document.createElement("td");
 
-            alert("Invoice deleted successfully!");
-            await loadInvoices();
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+            editButton.className = "edit";
+            editButton.onclick = () => editInvoice(invoice.id);
 
-        } catch (error) {
-            alert(error.message);
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete";
+            deleteButton.onclick = () => deleteInvoice(invoice.id);
+
+            actions.append(editButton, deleteButton);
+            row.appendChild(actions);
+            table.appendChild(row);
+        });
+
+        document.getElementById("totalInvoices").textContent =
+            invoices.length;
+
+        document.getElementById("totalAmount").textContent =
+            "₹" + total.toLocaleString("en-IN");
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// SAVE INVOICE
+
+async function saveInvoice() {
+
+    const id = document.getElementById("invoiceId").value;
+
+    const invoice = {
+        invoice_number: document.getElementById("invoiceNumber").value.trim(),
+        vendor_name: document.getElementById("vendorName").value.trim(),
+        invoice_date: document.getElementById("invoiceDate").value,
+        amount: Number(document.getElementById("amount").value)
+    };
+
+    if (!invoice.invoice_number || !invoice.vendor_name ||
+        !invoice.invoice_date || !invoice.amount ||
+        invoice.amount <= 0) {
+
+        alert("Please enter all invoice details correctly.");
+        return;
+    }
+
+    try {
+        const response = await fetch(id ? `${API}/${id}` : API, {
+            method: id ? "PUT" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(invoice)
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to save invoice");
         }
-    }
 
-    function clearForm() {
-        document.getElementById("invoiceId").value = "";
-        document.getElementById("invoiceNumber").value = "";
-        document.getElementById("vendorName").value = "";
-        document.getElementById("invoiceDate").value = "";
-        document.getElementById("amount").value = "";
-        document.getElementById("formTitle").textContent = "Add New Invoice";
-        document.querySelector(".save-btn").textContent = "Save Invoice";
-    }
+        alert(id ? "Invoice updated successfully!" : "Invoice added successfully!");
 
-    loadInvoices();
+        clearForm();
+        await loadInvoices();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// EDIT INVOICE
+
+function editInvoice(id) {
+
+    const invoice = invoices.find(item => item.id === id);
+
+    if (!invoice) return;
+
+    document.getElementById("invoiceId").value = invoice.id;
+    document.getElementById("invoiceNumber").value = invoice.invoice_number;
+    document.getElementById("vendorName").value = invoice.vendor_name;
+
+    document.getElementById("invoiceDate").value =
+        String(invoice.invoice_date).substring(0, 10);
+
+    document.getElementById("amount").value = invoice.amount;
+
+    document.getElementById("formTitle").textContent = "Edit Invoice";
+    document.querySelector(".save-btn").textContent = "Update Invoice";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// DELETE INVOICE
+
+async function deleteInvoice(id) {
+
+    if (!confirm("Are you sure you want to delete this invoice?")) return;
+
+    try {
+        const response = await fetch(`${API}/${id}`, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to delete invoice");
+        }
+
+        alert("Invoice deleted successfully!");
+
+        await loadInvoices();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// CLEAR FORM
+
+function clearForm() {
+
+    document.getElementById("invoiceId").value = "";
+    document.getElementById("invoiceNumber").value = "";
+    document.getElementById("vendorName").value = "";
+    document.getElementById("invoiceDate").value = "";
+    document.getElementById("amount").value = "";
+
+    document.getElementById("formTitle").textContent = "Add New Invoice";
+    document.querySelector(".save-btn").textContent = "Save Invoice";
+}
+
+// INITIAL LOAD
+
+loadInvoices();
+
 </script>
 
 </body>

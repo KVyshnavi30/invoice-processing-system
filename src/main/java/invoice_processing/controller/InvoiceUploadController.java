@@ -78,8 +78,6 @@ public class InvoiceUploadController {
                         extractedText,
                         "Total Amount:\\s*(?:Rs\\.?\\s*)?([0-9,.]+)");
 
-                response.put("message",
-                        "Invoice details extracted successfully!");
                 response.put("fileName", file.getOriginalFilename());
                 response.put("vendorName", vendor);
                 response.put("invoiceNumber", invoiceNumber);
@@ -89,16 +87,14 @@ public class InvoiceUploadController {
 
                 // Basic validation
                 boolean isValid = true;
+                double amount = 0;
 
                 if (vendor.equals("Not Found") ||
                     invoiceNumber.equals("Not Found") ||
                     invoiceDate.equals("Not Found") ||
                     totalAmount.equals("Not Found")) {
-
                     isValid = false;
                 }
-
-                double amount = 0;
 
                 if (isValid) {
                     try {
@@ -108,13 +104,12 @@ public class InvoiceUploadController {
                         if (amount <= 0) {
                             isValid = false;
                         }
-
                     } catch (NumberFormatException e) {
                         isValid = false;
                     }
                 }
 
-                // Duplicate invoice detection
+                // Duplicate detection
                 int duplicateCount = 0;
 
                 if (!invoiceNumber.equals("Not Found") &&
@@ -130,10 +125,32 @@ public class InvoiceUploadController {
 
                 boolean isDuplicate = duplicateCount > 0;
 
+                // Save valid, non-duplicate invoice
+                boolean savedToDatabase = false;
+
+                if (isValid && !isDuplicate) {
+
+                    jdbcTemplate.update(
+                            "INSERT INTO invoices " +
+                            "(invoice_number, vendor_name, invoice_date, amount) " +
+                            "VALUES (?, ?, STR_TO_DATE(?, '%d-%m-%Y'), ?)",
+                            invoiceNumber,
+                            vendor,
+                            invoiceDate,
+                            amount);
+
+                    savedToDatabase = true;
+                }
+
+                response.put("message",
+                        "Invoice processing completed successfully!");
+
                 response.put("validationStatus",
                         isValid ? "VALID" : "INVALID");
 
                 response.put("duplicate", isDuplicate);
+
+                response.put("savedToDatabase", savedToDatabase);
 
                 response.put("decision",
                         isValid && !isDuplicate
